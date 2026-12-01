@@ -122,3 +122,7 @@ Audio and generated charts stay out of git (`out/`, `work/` and `reference/` are
 Built on [STRUM](https://github.com/opria123/strum), [python-audio-separator](https://github.com/nomadkaraoke/python-audio-separator), [beat-this](https://github.com/CPJKU/beat_this), [basic-pitch](https://github.com/spotify/basic-pitch), librosa and mido. Check their licenses before reusing their models.
 
 More detail on the pipeline: [docs/how-it-works.md](docs/how-it-works.md).
+
+## License
+
+MIT, see [LICENSE](LICENSE). The models it downloads (STRUM, Demucs, beat-this, basic-pitch, Whisper) come with their own licenses.
