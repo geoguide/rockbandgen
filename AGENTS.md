@@ -1,6 +1,8 @@
 # Notes for AI coding agents (and humans)
 
-rbgen turns an audio file into a YARG / Clone Hero song folder. Read `docs/how-it-works.md` for the pipeline and `docs/improving.md` for where quality work is headed.
+rbgen turns an audio file into a YARG / Clone Hero song folder.
+
+If the user wants songs charted, or asks to "set this up" or install it, follow `.claude/skills/chart-song/SKILL.md` (step 0 covers setup). Many users are players, not developers, so keep it plain and do the work yourself. Read `docs/how-it-works.md` for the pipeline and `docs/improving.md` for where quality work is headed.
 
 ## Layout
 - `src/rbgen/cli.py`: click CLI (`make`, `score`, `preview`, `inspect`)

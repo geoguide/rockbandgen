@@ -6,13 +6,41 @@ It splits the song into stems, works out drums, guitar and bass notes, builds Ea
 
 The charts are auto-generated, so expect them to feel roughly right rather than hand-charted. Drums come out best. Guitar is the weakest because real charters make judgment calls a model can't fully copy yet. If you want to help make it better, see [docs/improving.md](docs/improving.md).
 
-## What you need
+## Easiest way: let Claude Code do it
+
+You don't need to touch the command line beyond this.
+
+1. Install [Claude Code](https://claude.com/claude-code).
+2. Download this repo (green Code button > Download ZIP, then unzip it), or `git clone` it.
+3. Open a terminal in the repo folder and run `claude`.
+4. Tell it what you want, in plain words:
+
+```
+set this up
+```
+```
+chart ~/Downloads/song.mp3
+```
+```
+chart everything in ~/Music/to-chart
+```
+```
+make a native version of the Tool song too so I can compare
+```
+
+The first time, it installs everything, which downloads about 5GB. It also asks where your YARG or Clone Hero songs folder is. After that, every chart it makes gets copied straight into that folder, and all you do is rescan in the game. It works out the artist and title from the file, even messy YouTube download names.
+
+Each song takes about 5 minutes. You can keep chatting while it runs.
+
+## Doing it by hand
+
+### What you need
 
 - A Mac with Apple Silicon. That's the only setup tested so far. Linux will probably work, Windows hasn't been tried.
 - [uv](https://docs.astral.sh/uv/) and ffmpeg: `brew install uv ffmpeg`
 - About 5GB of free disk for the models
 
-## Setup (once)
+### Setup (once)
 
 ```
 git clone <this repo>
@@ -22,7 +50,7 @@ scripts/setup.sh
 
 This installs everything and downloads the models. It's safe to re-run if something fails partway through.
 
-## Make a chart
+### Make a chart
 
 ```
 uv run rbgen make "path/to/song.mp3" --artist "Van Morrison" --title "Brown Eyed Girl"
@@ -67,11 +95,9 @@ Both produce charts in the same format with the same difficulty rules, so you ca
 uv run rbgen make song.mp3 --artist X --title Y --backend native --out out_native
 ```
 
-## Using it with Claude Code (or another AI)
+## Working on the code with AI
 
-If you use Claude Code in this folder, just say "chart this song: ~/Downloads/song.mp3". The included skill handles the rest, including reading the report and rerunning if something looks off.
-
-If you're working on the code with an AI, it'll pick up [AGENTS.md](AGENTS.md), which explains the project layout, how to test, and the known traps.
+Claude Code, Codex, Cursor and similar tools pick up [AGENTS.md](AGENTS.md), which covers the project layout, how to test, and the known traps. Try asking for something like "the tempo jumps in odd-meter songs, fix it and add a test".
 
 ## Other commands
 
