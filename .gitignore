@@ -1,0 +1,17 @@
+.venv/
+.venvs/
+__pycache__/
+*.pyc
+.pytest_cache/
+
+# big / generated
+vendor/
+models/
+work/
+out/
+out_*/
+reference/
+
+# local Claude Code state
+.claude/settings.local.json
+.claude/*.lock

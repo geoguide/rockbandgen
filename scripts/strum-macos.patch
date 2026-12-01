@@ -1,0 +1,40 @@
+--- a/scripts/batch_pipeline.py
++++ b/scripts/batch_pipeline.py
+@@ -251,7 +251,9 @@
+             logger.info(f"  BPM (grid-aligned): {tempo:.1f}  phase_offset={phase_offset_ms:.1f}ms")
+         except Exception:
+             # Fallback: librosa.feature.rhythm.tempo (not beat_track which gives subharmonics)
+-            tempo = librosa.feature.rhythm.tempo(y=y, sr=sr)
++            # rbgen patch: same guard STRUM uses in src/inference/guitar_bass.py
++            _tempo_fn = getattr(librosa.beat, "tempo", None) or librosa.feature.rhythm.tempo
++            tempo = _tempo_fn(y=y, sr=sr)
+             if hasattr(tempo, '__len__'):
+                 tempo = float(tempo[0])
+             logger.info(f"  BPM (librosa): {tempo:.1f}")
+@@ -1768,7 +1770,7 @@
+             
+         except Exception as e:
+             result.error = f"Preprocessing failed: {e}"
+-            logger.error(f"  ✗ Preprocessing failed: {e}")
++            logger.exception(f"  ✗ Preprocessing failed: {e}")
+             return result
+         
+         # Transcribe each instrument - isolated errors per instrument
+--- a/src/inference/guitar_hybrid_v2.py
++++ b/src/inference/guitar_hybrid_v2.py
+@@ -51,8 +51,13 @@
+     global _BP_MODEL
+     if _BP_MODEL is None:
+         from basic_pitch.inference import Model
+-        from basic_pitch import ICASSP_2022_MODEL_PATH
+-        _BP_MODEL = Model(ICASSP_2022_MODEL_PATH)
++        # rbgen patch: no TensorFlow wheel for py3.12 on Apple Silicon, use the ONNX model
++        import scipy.signal as _ss
++        if not hasattr(_ss, "gaussian"):  # moved to scipy.signal.windows in scipy 1.13
++            from scipy.signal.windows import gaussian as _g
++            _ss.gaussian = _g
++        from basic_pitch import FilenameSuffix, build_icassp_2022_model_path
++        _BP_MODEL = Model(build_icassp_2022_model_path(FilenameSuffix.onnx))
+     return _BP_MODEL
+ 
+ 
