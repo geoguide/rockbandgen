@@ -2,7 +2,7 @@
 
 Give it a song, get back a chart you can play in YARG or Clone Hero.
 
-It splits the song into stems, works out drums, guitar and bass notes, builds Easy, Medium, Hard and Expert for each, and writes a ready-to-play song folder.
+It splits the song into stems, works out drums, guitar and bass notes, builds Easy, Medium, Hard and Expert for each, charts the vocals with lyrics and pitch, and writes a ready-to-play song folder.
 
 The charts are auto-generated, so expect them to feel roughly right rather than hand-charted. Drums come out best. Guitar is the weakest because real charters make judgment calls a model can't fully copy yet. If you want to help make it better, see [docs/improving.md](docs/improving.md).
 
@@ -30,7 +30,7 @@ make a native version of the Tool song too so I can compare
 
 The first time, it installs everything, which downloads about 5GB. It also asks where your YARG or Clone Hero songs folder is. After that, every chart it makes gets copied straight into that folder, and all you do is rescan in the game. It works out the artist and title from the file, even messy YouTube download names.
 
-Each song takes about 5 minutes. You can keep chatting while it runs.
+Each song takes about 5 to 10 minutes. You can keep chatting while it runs.
 
 ## Doing it by hand
 
@@ -72,7 +72,8 @@ Optional flags:
 - `--art cover.jpg` sets your own cover art
 - `--backend native` uses the other note engine (more on that below)
 - `--drums native`, `--guitar strum` and so on mix engines per instrument
-- `--only drums` charts just one instrument
+- `--only drums` charts just one part (`drums`, `guitar`, `bass` or `vocals`)
+- `--no-vocals` skips vocals
 - `--no-triplets` snaps everything to straight 16ths, which helps on straight rock songs that come out swingy
 
 ## Play it
@@ -109,7 +110,8 @@ Claude Code, Codex, Cursor and similar tools pick up [AGENTS.md](AGENTS.md), whi
 
 - Songs that switch time signatures a lot, like Tool, can get a few stretches where the tempo jumps.
 - Electronic and R&B songs often have no real guitar, so the guitar part gets skipped, or with `native` it charts the synths instead.
-- No vocals, keys, drum fills, or named sections yet.
+- Vocals use the real lyrics from lrclib.net when the song is listed there, which most popular songs are. Otherwise Whisper guesses the words, so expect some misheard lyrics. No harmonies yet.
+- No keys, drum fills, or named sections yet.
 
 ## Don't commit songs
 

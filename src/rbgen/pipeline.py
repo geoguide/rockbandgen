@@ -10,7 +10,7 @@ import time
 from dataclasses import asdict, dataclass, field
 from pathlib import Path
 
-from . import audio
+from . import audio, vocals
 from .cleanup import clean_drums, clean_fretted, quantize
 from .midi_out import write_notes_mid
 from .models import INSTRUMENTS, Chart, RawNote
@@ -42,6 +42,7 @@ class Options:
     instruments: tuple[str, ...] = INSTRUMENTS
     device: str = "cpu"
     triplets: bool = True
+    vocals: bool = True
     force: set[str] = field(default_factory=set)  # stages to recompute
     art: Path | None = None
     out_dir: Path = OUT_DIR
@@ -143,11 +144,28 @@ def make(src: Path, meta: SongMeta, opts: Options) -> Path:
             continue
         chart[inst] = reduce_all(inst, expert)
 
+    # 5b. lead vocals (one track; the game handles vocal difficulty)
+    vocal_phrases = None
+    if opts.vocals:
+        stage("vocals")
+        try:
+            raw_v = vocals.transcribe(stems["vocals"], work, meta.artist, meta.title,
+                                      force="transcribe" in opts.force)
+            vp = vocals.chart_vocals(raw_v, tempo)
+            words = vocals.word_count(vp)
+            if words >= vocals.MIN_WORDS:
+                vocal_phrases = vp
+            else:
+                skipped["vocals"] = f"only {words} words found (instrumental?)"
+        except RuntimeError as e:
+            log.warning("vocals skipped: %s", e)
+            skipped["vocals"] = str(e)
+
     # 6. write the song folder
     stage("package")
     out = opts.out_dir / slug
     out.mkdir(parents=True, exist_ok=True)
-    write_notes_mid(out / "notes.mid", chart, tempo, meta.title)
+    write_notes_mid(out / "notes.mid", chart, tempo, meta.title, vocal_phrases)
 
     backing = [stems["other"], stems["piano"]]
     for inst in INSTRUMENTS:
@@ -165,6 +183,10 @@ def make(src: Path, meta: SongMeta, opts: Options) -> Path:
         shutil.copy(art, out / "album.jpg")
 
     issues, stats = validate(chart, tempo)
+    if vocal_phrases:
+        v_issues, v_stats = vocals.validate_vocals(vocal_phrases, tempo)
+        issues += v_issues
+        stats.append(v_stats)
     _write_ini(out / "song.ini", meta, chart, stats, length)
     timings["end"] = time.time()
     _write_report(out / "report.md", meta, want, skipped, issues, stats, timings, t_start)
@@ -174,6 +196,8 @@ def make(src: Path, meta: SongMeta, opts: Options) -> Path:
 def _write_ini(path: Path, meta: SongMeta, chart: Chart, stats: list[dict], length: float) -> None:
     nps = {s["part"].split("/")[0]: s["avg_nps"] for s in stats if s["part"].endswith("/expert")}
     diffs = {i: (tier(nps[i]) if i in chart else -1) for i in INSTRUMENTS}
+    v = next((s for s in stats if s["part"] == "vocals"), None)
+    diffs["vocals"] = tier(v["avg_nps"] * 3) if v else -1  # a sung syllable is worth several taps
     charted = [d for d in diffs.values() if d >= 0]
     lines = [
         "[song]",
@@ -190,6 +214,7 @@ def _write_ini(path: Path, meta: SongMeta, chart: Chart, stats: list[dict], leng
         f"diff_drums_real = {diffs['drums']}",
         f"diff_guitar = {diffs['guitar']}",
         f"diff_bass = {diffs['bass']}",
+        f"diff_vocals = {diffs['vocals']}",
         "pro_drums = True",
         "delay = 0",
         "loading_phrase = Auto-charted by rbgen. Expect some weird notes.",

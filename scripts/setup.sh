@@ -26,8 +26,12 @@ if [ ! -d vendor/strum/scripts ]; then
 fi
 if [ ! -x vendor/strum/.venv/bin/python ]; then
   (cd vendor/strum && uv venv --python 3.12 .venv -q && \
-    VIRTUAL_ENV=.venv uv pip install -e ".[full]" huggingface_hub onnxruntime \
+    VIRTUAL_ENV=.venv uv pip install -e ".[full]" huggingface_hub onnxruntime openai-whisper pyphen \
       "librosa>=0.10,<0.11" "setuptools<81")
+fi
+# vocals (added later): make sure older installs get Whisper too
+if ! vendor/strum/.venv/bin/python -c "import whisper, pyphen" 2>/dev/null; then
+  (cd vendor/strum && VIRTUAL_ENV=.venv uv pip install openai-whisper pyphen)
 fi
 if [ ! -f vendor/strum/checkpoints/drums/drums_v14/best.pt ]; then
   echo "   downloading STRUM weights (~1.7GB)"

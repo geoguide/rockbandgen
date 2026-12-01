@@ -88,7 +88,21 @@ def _instrument_track(inst: str, chart: dict[str, list[Note]], measures: list[in
     return _to_track(TRACK_NAMES[inst], events)
 
 
-def write_notes_mid(path: Path, chart: Chart, tempo: TempoMap, title: str) -> None:
+PHRASE = 105  # vocal phrase marker
+
+
+def _vocals_track(phrases) -> mido.MidiTrack:
+    events: list[Event] = []
+    for ph in phrases:
+        _note(events, ph.start, PHRASE, ph.end - ph.start)
+        for n in ph.notes:
+            # lyric sits on the same tick as its note
+            events.append((n.tick, 1, mido.MetaMessage("lyrics", text=n.lyric, time=0)))
+            _note(events, n.tick, n.pitch, n.length)
+    return _to_track("PART VOCALS", events)
+
+
+def write_notes_mid(path: Path, chart: Chart, tempo: TempoMap, title: str, vocals=None) -> None:
     mid = mido.MidiFile(type=1, ticks_per_beat=TPQ)
 
     # Tempo track
@@ -103,10 +117,13 @@ def write_notes_mid(path: Path, chart: Chart, tempo: TempoMap, title: str) -> No
     for offset, inst in enumerate(("drums", "bass", "guitar")):
         if inst in chart and chart[inst].get("expert"):
             mid.tracks.append(_instrument_track(inst, chart[inst], measures, offset * 2))
+    if vocals:
+        mid.tracks.append(_vocals_track(vocals))
 
     # EVENTS: music start/end, plus a section marker every 8 measures so
     # practice mode has something to jump between.
     all_ticks = [n.tick for c in chart.values() for notes in c.values() for n in notes]
+    all_ticks += [n.tick for p in (vocals or []) for n in p.notes]
     first = min(all_ticks, default=0)
     last = max(all_ticks, default=tempo.end_tick)
     ev: list[Event] = []

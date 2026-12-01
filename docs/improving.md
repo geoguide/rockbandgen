@@ -47,6 +47,6 @@ Improvements to STRUM itself (models, fixes, the Mac patch in `scripts/strum-mac
 ## Smaller ideas
 
 - Drum fills (overdrive activation lanes) and real section names. STRUM has a section classifier.
-- Vocals and lyrics. STRUM has a vocals charter, which we currently turn off with `--no-vocals`.
+- Vocal harmonies (HARM1 to HARM3). STRUM's charter already guesses a harmony line, and we drop it.
 - HOPO and tap markers for guitar.
 - Smarter Easy and Medium guitar that keeps the hook of a riff instead of thinning it evenly.

@@ -42,6 +42,7 @@ Look for these problems:
   - Guitar is usually 2 to 7.
   - Bass is usually 1.5 to 5.
   - Over ~12 means ghost notes or doubled onsets. Under ~1 means the transcriber mostly missed.
+- **Vocals.** A `vocals` row with a few hundred notes is normal for a sung song. If it's under "Not charted" on a song with singing, check `work/<song>/vocals.log`. Lyrics come from lrclib.net when available, otherwise Whisper, so warn the user that some words may be misheard.
 - **first_s / last_s.** These should roughly match where the instrument plays. Notes starting at 0.0 in a song with an intro usually mean bleed.
 - **Lane distribution.** If one lane holds more than 60% of guitar notes, the fret mapping collapsed.
 

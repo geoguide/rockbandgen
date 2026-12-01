@@ -165,3 +165,77 @@ def test_midi_roundtrip(tmp_path):
     # times line up with the tempo map
     first = min(n.tick for n in chart["guitar"]["expert"])
     assert back["guitar"]["expert"][0].time == pytest.approx(float(tm.tick_to_time(first)), abs=0.002)
+
+
+def test_vocals_cleanup_and_midi(tmp_path):
+    import mido
+
+    from rbgen.vocals import PITCH_MAX, PITCH_MIN, chart_vocals, validate_vocals, word_count
+
+    tm = steady_tempo()
+    raw = [
+        {"start": 2.0, "end": 4.0, "notes": [
+            {"start": 2.0, "end": 2.6, "pitch": 30, "lyric": "Hel-", "slide": False},   # too low: octave up
+            {"start": 2.5, "end": 3.0, "pitch": 62, "lyric": "lo", "slide": True},      # overlaps the first
+            {"start": 3.0, "end": 3.4, "pitch": 64, "lyric": "", "slide": False},       # melisma
+            {"start": 3.01, "end": 3.3, "pitch": 65, "lyric": "x", "slide": False},     # snaps onto the same tick, gets nudged
+        ]},
+        {"start": 3.35, "end": 5.0, "notes": [  # phrase starts before the last one ended
+            {"start": 3.5, "end": 4.0, "pitch": 90, "lyric": "hey", "pitchless": True},
+        ]},
+    ]
+    phrases = chart_vocals(raw, tm)
+    issues, stats = validate_vocals(phrases, tm)
+    assert not issues, issues
+    notes = [n for p in phrases for n in p.notes]
+    assert [n.lyric for n in notes] == ["Hel-", "lo", "+", "x", "hey#"]
+    assert all(PITCH_MIN <= n.pitch <= PITCH_MAX for n in notes)
+    assert notes[1].tick + notes[1].length == notes[2].tick, "slides touch the next note"
+    assert word_count(phrases) == 4
+
+    path = tmp_path / "notes.mid"
+    write_notes_mid(path, {}, tm, "Test", phrases)
+    track = next(t for t in mido.MidiFile(path).tracks if t.name == "PART VOCALS")
+    lyrics = [m.text for m in track if m.type == "lyrics"]
+    assert lyrics == ["Hel-", "lo", "+", "x", "hey#"]
+    assert sum(1 for m in track if m.type == "note_on" and m.note == 105) == 2
+
+
+def test_lyrics_win_over_whisper():
+    from rbgen.lyrics_align import align
+
+    def w(word, t):
+        return {"word": word, "start": t, "end": t + 0.3}
+
+    chorus = "I wanna feel the change consume me"
+    synced = [(10.0, chorus), (20.0, "Feel the outside turning in"), (30.0, chorus)]
+    # Whisper misheard words, skipped "outside", added a stray word, and the
+    # whole recording runs 2s later than the LRC timestamps
+    heard = ([w(x, 12 + i * 0.5) for i, x in enumerate("I wanna fill the chains consume me".split())]
+             + [w(x, 22 + i * 0.5) for i, x in enumerate("Feel the turning in".split())]
+             + [w("yeah", 27.0)]
+             + [w(x, 32 + i * 0.5) for i, x in enumerate(chorus.split())])
+    out = align(heard, "\n".join(s for _, s in synced), synced)
+    assert [x["word"] for x in out] == " ".join(s for _, s in synced).split()
+    starts = [x["start"] for x in out]
+    assert starts == sorted(starts)
+    assert abs(out[0]["start"] - 12.0) < 0.01, "LRC offset measured"
+    assert abs(out[3]["start"] - 13.5) < 0.01, "misheard word keeps its timing"
+    assert 22.5 < out[9]["start"] < 23.0, "missed word interpolated"
+    assert abs(out[12]["start"] - 32.0) < 0.01, "second chorus timed from the second chorus"
+
+
+def test_vocals_no_glued_words():
+    from rbgen.vocals import chart_vocals
+
+    tm = steady_tempo()
+    raw = [{"start": 2.0, "end": 4.0, "notes": [
+        {"start": 2.0, "end": 2.3, "pitch": 60, "lyric": "Lis-"},
+        {"start": 2.3, "end": 2.6, "pitch": 62, "lyric": "ten-"},   # last syllable, held
+        {"start": 2.6, "end": 2.9, "pitch": 64, "lyric": ""},
+        {"start": 3.0, "end": 3.2, "pitch": 64, "lyric": "long"},
+        {"start": 3.205, "end": 3.4, "pitch": 64, "lyric": "long"},  # snaps onto the same 32nd
+    ]}]
+    notes = [n for p in chart_vocals(raw, tm) for n in p.notes]
+    assert [n.lyric for n in notes] == ["Lis-", "ten", "+", "long", "long"]
+    assert notes[4].tick > notes[3].tick and notes[3].tick + notes[3].length <= notes[4].tick

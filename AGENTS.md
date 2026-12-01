@@ -12,6 +12,8 @@ If the user wants songs charted, or asks to "set this up" or install it, follow 
 - `src/rbgen/backends/strum.py`: runs vendored STRUM in its own venv, then offset correction
 - `src/rbgen/backends/native_drums.py`, `native_pitched.py`: the in-house engine
 - `src/rbgen/backends/bp_runner.py`: runs inside `.venvs/basicpitch`, never imported by the main env
+- `src/rbgen/lyrics_align.py`: puts looked-up lyrics on Whisper's timing (stdlib only, also runs in STRUM's venv)
+- `src/rbgen/vocals.py`: lead vocals. `backends/vocals_runner.py` runs STRUM's vocal charter in STRUM's venv, and vocals.py fits it to our grid
 - `src/rbgen/cleanup.py`, `reduce.py`: quantize, playability rules, Expert to Hard/Medium/Easy
 - `src/rbgen/midi_out.py`, `midi_in.py`: Rock Band MIDI writer and reader
 - `src/rbgen/validate.py`, `score.py`: report checks, accuracy against human charts
@@ -30,7 +32,7 @@ uv run rbgen score out/<song> reference/<song>
 ## Three Python environments
 1. The main env (uv, Python 3.12, `pyproject.toml`).
 2. `.venvs/basicpitch`: basic-pitch 0.3 needs old numpy/TF pins that conflict with uv's universal lock, so it runs as a subprocess.
-3. `vendor/strum/.venv`: STRUM pins librosa <0.11 and needs `setuptools<81` (for `pkg_resources`).
+3. `vendor/strum/.venv`: STRUM pins librosa <0.11 and needs `setuptools<81` (for `pkg_resources`). Vocals also need `openai-whisper` and `pyphen` there.
 
 Don't add basic-pitch or STRUM deps to the main env.
 

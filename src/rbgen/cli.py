@@ -39,13 +39,14 @@ def cli(verbose: bool) -> None:
 @click.option("--drums", "drums_backend", type=BACKENDS, help="override backend for drums")
 @click.option("--guitar", "guitar_backend", type=BACKENDS, help="override backend for guitar")
 @click.option("--bass", "bass_backend", type=BACKENDS, help="override backend for bass")
-@click.option("--only", multiple=True, type=click.Choice(INSTRUMENTS), help="chart only these instruments")
+@click.option("--only", multiple=True, type=click.Choice(INSTRUMENTS + ("vocals",)), help="chart only these parts")
+@click.option("--no-vocals", is_flag=True, help="skip the vocals part")
 @click.option("--no-triplets", is_flag=True, help="snap to straight 16ths only")
 @click.option("--redo", multiple=True, type=STAGES, help="recompute a cached stage")
 @click.option("--device", default="cpu", show_default=True)
 @click.option("--out", "out_dir", type=click.Path(file_okay=False, path_type=Path), default=OUT_DIR)
 def make(audio_file, artist, title, album, year, genre, art, backend, drums_backend,
-         guitar_backend, bass_backend, only, no_triplets, redo, device, out_dir):
+         guitar_backend, bass_backend, only, no_vocals, no_triplets, redo, device, out_dir):
     """Chart AUDIO_FILE and write a song folder."""
     from .pipeline import Options, SongMeta, make as run
 
@@ -55,7 +56,8 @@ def make(audio_file, artist, title, album, year, genre, art, backend, drums_back
             backends[inst] = b
     opts = Options(
         backends=backends,
-        instruments=tuple(only) or INSTRUMENTS,
+        instruments=tuple(i for i in only if i != "vocals") if only else INSTRUMENTS,
+        vocals=not no_vocals and (not only or "vocals" in only),
         device=device,
         triplets=not no_triplets,
         force=set(redo),
